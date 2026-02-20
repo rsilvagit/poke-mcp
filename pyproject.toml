@@ -1,13 +1,52 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "poke-mcp"
 version = "0.1.0"
 description = "MCP server that exposes PokeAPI v2 as tools for AI agents"
+readme = "README.md"
+license = {text = "MIT"}
 requires-python = ">=3.11"
+keywords = ["mcp", "pokeapi", "pokemon", "model-context-protocol"]
 dependencies = [
-    "mcp[cli]",
-    "httpx",
+    "mcp>=1.2.0",
+    "httpx>=0.27.0",
 ]
 
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.6.0",
+    "pyinstaller>=6.0",
+]
+
+[project.scripts]
+poke-mcp = "poke_mcp.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/poke_mcp"]
+
+# --- Ruff ---
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["poke_mcp"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+# --- Pytest ---
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
