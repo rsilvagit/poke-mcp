@@ -96,4 +96,17 @@ import poke_mcp.tools  # noqa: F401, E402
 
 def main() -> None:
     """Entry point for the MCP server (stdio transport)."""
+    if sys.stdin.isatty():
+        print(
+            "\n"
+            "  poke-mcp is an MCP server and cannot be run directly.\n"
+            "  It should be launched automatically by Claude Desktop.\n"
+            "\n"
+            "  If you haven't installed yet, run install.exe first.\n"
+        )
+        try:
+            input("  Press Enter to close...")
+        except EOFError:
+            pass
+        sys.exit(1)
     mcp.run(transport="stdio")
