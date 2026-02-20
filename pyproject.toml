@@ -1,0 +1,13 @@
+[project]
+name = "poke-mcp"
+version = "0.1.0"
+description = "MCP server that exposes PokeAPI v2 as tools for AI agents"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp[cli]",
+    "httpx",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
