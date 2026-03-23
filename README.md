@@ -1,19 +1,23 @@
 # poke-mcp
 
 MCP server that exposes [PokeAPI v2](https://pokeapi.co/api/v2/) as tools for AI agents.
-Works with Claude Desktop and any MCP-compatible client.
+Works with Claude Desktop, Cursor, Windsurf, Claude Code CLI, and any MCP-compatible client.
+
+**[Documentation](https://rsilvagit.github.io/poke-mcp)** · **[Releases](https://github.com/rsilvagit/poke-mcp/releases)**
 
 ## Quick Start (Windows .exe)
 
 1. Download `install.exe` from the [Releases](https://github.com/rsilvagit/poke-mcp/releases) page
-2. Run `install.exe` — it copies the server and configures Claude Desktop automatically
-3. Restart Claude Desktop — the tools will appear in the tools menu
+2. Run `install.exe` — select your IDEs and it configures them automatically
+3. Restart your IDEs — the tools will appear in the tools menu
 
-No Python installation required. To uninstall, run `install.exe` again and choose option 2.
+Supported IDEs: **Claude Desktop**, **Cursor**, **Windsurf**, **Claude Code CLI**
+
+No Python installation required. To uninstall, run `install.exe` again and choose Uninstall.
 
 ### Manual setup
 
-Add to `%APPDATA%\Claude\claude_desktop_config.json`:
+Add to your IDE's MCP config file:
 
 ```json
 {
@@ -24,6 +28,13 @@ Add to `%APPDATA%\Claude\claude_desktop_config.json`:
   }
 }
 ```
+
+| IDE | Config Path |
+|-----|------------|
+| Claude Desktop | `%APPDATA%\Claude\claude_desktop_config.json` |
+| Cursor | `%APPDATA%\Cursor\User\globalStorage\cursor.mcp\mcp.json` |
+| Windsurf | `%APPDATA%\Codeium\windsurf\mcp_config.json` |
+| Claude Code CLI | `%USERPROFILE%\.claude.json` |
 
 ## Available Tools
 

@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>poke-mcp — PokeAPI MCP Server</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --bg-card: #1a1d27;
+            --bg-code: #12141c;
+            --border: #2a2d3a;
+            --text: #e0e0e6;
+            --text-dim: #8b8fa3;
+            --accent: #f43f5e;
+            --accent2: #3b82f6;
+            --accent3: #10b981;
+            --accent4: #f59e0b;
+            --yellow: #facc15;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+        }
+
+        /* Hero */
+        .hero {
+            text-align: center;
+            padding: 5rem 2rem 3rem;
+            background: linear-gradient(135deg, #0f1117 0%, #1a1035 50%, #0f1117 100%);
+            border-bottom: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 50%, rgba(244,63,94,0.06) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 50%, rgba(59,130,246,0.06) 0%, transparent 50%);
+            animation: drift 20s ease-in-out infinite;
+        }
+
+        @keyframes drift {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(-2%, 1%); }
+        }
+
+        .hero-content { position: relative; z-index: 1; }
+
+        .hero h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.5rem;
+        }
+
+        .hero h1 .accent { color: var(--accent); }
+        .hero h1 .dim { color: var(--text-dim); font-weight: 400; }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: var(--text-dim);
+            max-width: 600px;
+            margin: 0 auto 2rem;
+        }
+
+        .hero-badges {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.4rem 1rem;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .badge:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+        .badge-red { background: rgba(244,63,94,0.15); color: var(--accent); border: 1px solid rgba(244,63,94,0.3); }
+        .badge-blue { background: rgba(59,130,246,0.15); color: var(--accent2); border: 1px solid rgba(59,130,246,0.3); }
+        .badge-green { background: rgba(16,185,129,0.15); color: var(--accent3); border: 1px solid rgba(16,185,129,0.3); }
+
+        /* Nav */
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(15,17,23,0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            max-width: 900px;
+            margin: 0 auto;
+            overflow-x: auto;
+        }
+
+        nav a {
+            display: block;
+            padding: 0.85rem 1.2rem;
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            white-space: nowrap;
+            border-bottom: 2px solid transparent;
+            transition: color 0.2s, border-color 0.2s;
+        }
+
+        nav a:hover, nav a.active {
+            color: var(--text);
+            border-bottom-color: var(--accent);
+        }
+
+        /* Main */
+        main {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        section {
+            margin-bottom: 4rem;
+            scroll-margin-top: 4rem;
+        }
+
+        h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--border);
+            letter-spacing: -0.01em;
+        }
+
+        h2 .num {
+            color: var(--accent);
+            font-size: 0.9em;
+            margin-right: 0.3rem;
+        }
+
+        h3 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 2rem 0 0.75rem;
+            color: var(--accent2);
+        }
+
+        p { margin-bottom: 1rem; color: var(--text-dim); }
+        strong { color: var(--text); }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .card:hover { border-color: rgba(244,63,94,0.3); }
+
+        .card h4 {
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card h4 .icon { font-size: 1.2rem; }
+        .card p { margin-bottom: 0; font-size: 0.9rem; }
+
+        /* Grid */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+
+        @media (max-width: 768px) {
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 2rem; }
+        }
+
+        /* Tables */
+        .table-wrap {
+            overflow-x: auto;
+            margin-bottom: 1.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th {
+            text-align: left;
+            padding: 0.75rem 1rem;
+            background: var(--bg-card);
+            color: var(--text);
+            font-weight: 600;
+            border-bottom: 2px solid var(--border);
+        }
+
+        td {
+            padding: 0.65rem 1rem;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-dim);
+        }
+
+        tr:hover td { background: rgba(255,255,255,0.02); }
+
+        code {
+            font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+            font-size: 0.85em;
+            background: var(--bg-code);
+            padding: 0.15em 0.4em;
+            border-radius: 4px;
+            color: var(--accent);
+        }
+
+        /* Code blocks */
+        pre {
+            background: var(--bg-code);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.25rem;
+            overflow-x: auto;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            line-height: 1.6;
+        }
+
+        .code-label {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.75rem;
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            background: var(--bg-card);
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            opacity: 0.7;
+        }
+
+        /* Architecture diagram */
+        .arch-diagram {
+            background: var(--bg-code);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 1.5rem 0;
+            text-align: center;
+        }
+
+        .arch-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .arch-box {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            min-width: 140px;
+        }
+
+        .arch-ide { background: rgba(59,130,246,0.15); color: var(--accent2); border: 1px solid rgba(59,130,246,0.3); }
+        .arch-server { background: rgba(244,63,94,0.15); color: var(--accent); border: 1px solid rgba(244,63,94,0.3); }
+        .arch-api { background: rgba(16,185,129,0.15); color: var(--accent3); border: 1px solid rgba(16,185,129,0.3); }
+        .arch-arrow { color: var(--text-dim); font-size: 1.5rem; }
+
+        /* Tags */
+        .tag {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .tag-red { background: rgba(244,63,94,0.15); color: var(--accent); }
+        .tag-blue { background: rgba(59,130,246,0.15); color: var(--accent2); }
+        .tag-green { background: rgba(16,185,129,0.15); color: var(--accent3); }
+        .tag-yellow { background: rgba(245,158,11,0.15); color: var(--accent4); }
+
+        /* Pattern cards */
+        .pattern-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border-left: 3px solid var(--accent);
+        }
+
+        .pattern-card h4 {
+            font-size: 1.05rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .pattern-card .label {
+            font-size: 0.8rem;
+            color: var(--accent);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Tech stack pills */
+        .tech-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin: 1rem 0;
+        }
+
+        .tech-pill {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.6rem 1rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: var(--text);
+        }
+
+        .tech-pill .role {
+            color: var(--text-dim);
+            font-size: 0.8rem;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 3rem 2rem;
+            border-top: 1px solid var(--border);
+            color: var(--text-dim);
+            font-size: 0.85rem;
+        }
+
+        footer a { color: var(--accent2); text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+        /* Skill chips */
+        .skills-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .skill-chip {
+            padding: 0.4rem 0.9rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text);
+            transition: border-color 0.2s, transform 0.2s;
+        }
+
+        .skill-chip:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+        /* IDE cards */
+        .ide-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .ide-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+
+        .ide-card .ide-name { font-weight: 600; font-size: 0.95rem; }
+        .ide-card .ide-path { font-size: 0.75rem; color: var(--text-dim); font-family: monospace; }
+    </style>
+</head>
+<body>
+
+<!-- Hero -->
+<header class="hero">
+    <div class="hero-content">
+        <h1><span class="accent">poke-mcp</span> <span class="dim">docs</span></h1>
+        <p>MCP server que expoe a PokeAPI v2 como ferramentas para agentes de IA. 10 tools, 4 IDEs, 1 executavel.</p>
+        <div class="hero-badges">
+            <a href="https://github.com/rsilvagit/poke-mcp" class="badge badge-red" target="_blank">GitHub</a>
+            <a href="https://github.com/rsilvagit/poke-mcp/releases/tag/v2.0.0" class="badge badge-blue" target="_blank">v2.0.0</a>
+            <a href="https://pokeapi.co/api/v2/" class="badge badge-green" target="_blank">PokeAPI v2</a>
+        </div>
+    </div>
+</header>
+
+<!-- Nav -->
+<nav>
+    <ul>
+        <li><a href="#overview">Visao Geral</a></li>
+        <li><a href="#architecture">Arquitetura</a></li>
+        <li><a href="#patterns">Padroes</a></li>
+        <li><a href="#tools">Tools</a></li>
+        <li><a href="#installer">Instalador</a></li>
+        <li><a href="#tests">Testes</a></li>
+        <li><a href="#stack">Stack</a></li>
+        <li><a href="#deploy">Deploy</a></li>
+    </ul>
+</nav>
+
+<!-- Content -->
+<main>
+
+    <!-- Overview -->
+    <section id="overview">
+        <h2><span class="num">01.</span> Visao Geral</h2>
+        <p>O <strong>poke-mcp</strong> e um servidor que implementa o <strong>Model Context Protocol (MCP)</strong> — protocolo aberto criado pela Anthropic que padroniza a comunicacao entre aplicacoes de IA e fontes de dados externas.</p>
+        <p>O servidor expoe <strong>10 ferramentas</strong> que permitem a agentes de IA consultar dados de Pokemon diretamente da PokeAPI v2 — stats, tipos, moves, abilities, itens, berries, locais de encontro e cadeias de evolucao.</p>
+
+        <div class="grid-3" style="margin-top: 1.5rem;">
+            <div class="card">
+                <h4><span class="icon">&#9889;</span> 10 Tools</h4>
+                <p>Cobertura completa da PokeAPI: Pokemon, batalha, itens e evolucoes</p>
+            </div>
+            <div class="card">
+                <h4><span class="icon">&#128187;</span> 4 IDEs</h4>
+                <p>Claude Desktop, Cursor, Windsurf e Claude Code CLI</p>
+            </div>
+            <div class="card">
+                <h4><span class="icon">&#128230;</span> Standalone</h4>
+                <p>Distribuicao .exe sem dependencias via PyInstaller</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Architecture -->
+    <section id="architecture">
+        <h2><span class="num">02.</span> Arquitetura</h2>
+
+        <div class="arch-diagram">
+            <div class="arch-row">
+                <div class="arch-box arch-ide">Claude Desktop</div>
+                <div class="arch-box arch-ide">Cursor</div>
+                <div class="arch-box arch-ide">Windsurf</div>
+                <div class="arch-box arch-ide">Claude Code</div>
+            </div>
+            <div class="arch-arrow">&#8595; stdio (JSON-RPC 2.0) &#8595;</div>
+            <div class="arch-row">
+                <div class="arch-box arch-server">poke-mcp (FastMCP)</div>
+            </div>
+            <div class="arch-arrow">&#8595; httpx (async) &#8595;</div>
+            <div class="arch-row">
+                <div class="arch-box arch-api">PokeAPI v2</div>
+            </div>
+        </div>
+
+        <h3>Transporte: stdio</h3>
+        <p>O servidor usa transporte <strong>stdio</strong> com JSON-RPC 2.0. A IDE lanca o processo e se comunica via stdin/stdout. Logging vai exclusivamente para <strong>stderr</strong> — stdout e reservado para o protocolo.</p>
+
+        <h3>Camadas do Sistema</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Camada</th><th>Arquivo</th><th>Responsabilidade</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Entry Point</td><td><code>__main__.py</code></td><td>Bootstrap do servidor</td></tr>
+                    <tr><td>Server</td><td><code>server.py</code></td><td>FastMCP instance, lifespan, httpx client, fetch()</td></tr>
+                    <tr><td>Tools</td><td><code>tools.py</code></td><td>10 ferramentas MCP via <code>@mcp.tool()</code></td></tr>
+                    <tr><td>Installer</td><td><code>install.py</code></td><td>Instalador multi-IDE com UI visual</td></tr>
+                    <tr><td>Build</td><td><code>build.py</code></td><td>Empacotamento PyInstaller</td></tr>
+                    <tr><td>Tests</td><td><code>test_tools.py</code></td><td>Testes unitarios com mock HTTP</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>Estrutura de Diretorio</h3>
+        <pre><code>poke-mcp/
+├── src/poke_mcp/
+│   ├── __init__.py        <span style="color:var(--text-dim)"># Versao do pacote</span>
+│   ├── __main__.py        <span style="color:var(--text-dim)"># python -m poke_mcp</span>
+│   ├── server.py          <span style="color:var(--text-dim)"># FastMCP + httpx client</span>
+│   └── tools.py           <span style="color:var(--text-dim)"># 10 tools registradas</span>
+├── tests/
+│   └── test_tools.py      <span style="color:var(--text-dim)"># Testes com mock</span>
+├── docs/
+│   └── index.html         <span style="color:var(--text-dim)"># Esta pagina</span>
+├── build.py               <span style="color:var(--text-dim)"># PyInstaller build</span>
+├── install.py             <span style="color:var(--text-dim)"># Instalador multi-IDE</span>
+└── pyproject.toml         <span style="color:var(--text-dim)"># Config do projeto</span></code></pre>
+    </section>
+
+    <!-- Patterns -->
+    <section id="patterns">
+        <h2><span class="num">03.</span> Padroes de Design</h2>
+
+        <div class="pattern-card">
+            <div class="label">Singleton via Lifespan</div>
+            <h4>HTTP Client Compartilhado</h4>
+            <p>Um unico <code>httpx.AsyncClient</code> e criado no lifespan do FastMCP e compartilhado entre todas as tools. Connection pooling automatico com ate 20 conexoes simultaneas e 5 keep-alive.</p>
+            <pre><code><span style="color:var(--accent2)">@asynccontextmanager</span>
+<span style="color:var(--accent2)">async def</span> lifespan(server: FastMCP):
+    <span style="color:var(--accent2)">global</span> api_client
+    api_client = httpx.AsyncClient(
+        base_url=BASE_URL,
+        timeout=<span style="color:var(--accent4)">30.0</span>,
+        limits=httpx.Limits(max_connections=<span style="color:var(--accent4)">20</span>, max_keepalive_connections=<span style="color:var(--accent4)">5</span>),
+    )
+    <span style="color:var(--accent2)">try</span>:
+        <span style="color:var(--accent2)">yield</span>
+    <span style="color:var(--accent2)">finally</span>:
+        <span style="color:var(--accent2)">await</span> api_client.aclose()</code></pre>
+        </div>
+
+        <div class="pattern-card" style="border-left-color: var(--accent2);">
+            <div class="label" style="color:var(--accent2)">Gateway Pattern</div>
+            <h4>Funcao fetch() Centralizada</h4>
+            <p>Todas as tools passam por uma unica funcao <code>fetch()</code> que encapsula montagem de URL, tratamento de erros (timeout, 404, HTTP errors, conexao) e retorna <code>None</code> em qualquer falha. Nenhuma tool precisa fazer try/except.</p>
+            <pre><code><span style="color:var(--accent2)">async def</span> fetch(endpoint: <span style="color:var(--accent4)">str</span>) -> dict[str, Any] | <span style="color:var(--accent4)">None</span>:
+    <span style="color:var(--text-dim)">"""GET a PokeAPI endpoint. Returns None on any error."""</span>
+    url = f<span style="color:var(--accent3)">"/{endpoint}"</span>
+    resp = <span style="color:var(--accent2)">await</span> api_client.get(url)
+    resp.raise_for_status()
+    <span style="color:var(--accent2)">return</span> resp.json()</code></pre>
+        </div>
+
+        <div class="pattern-card" style="border-left-color: var(--accent3);">
+            <div class="label" style="color:var(--accent3)">Registry Pattern</div>
+            <h4>IDE Targets no Instalador</h4>
+            <p>Cada IDE suportada e uma entrada num array de <code>IDETarget</code> dataclass. Adicionar uma nova IDE = adicionar 1 objeto. A logica de configure/unconfigure e generica.</p>
+            <pre><code><span style="color:var(--accent2)">@dataclass</span>
+<span style="color:var(--accent2)">class</span> IDETarget:
+    name: <span style="color:var(--accent4)">str</span>
+    config_path_fn: Callable[[], Path]
+    detect_fn: Callable[[], <span style="color:var(--accent4)">bool</span>]
+
+IDE_TARGETS = [
+    IDETarget(<span style="color:var(--accent3)">"Claude Desktop"</span>, _claude_desktop_config, _claude_desktop_detected),
+    IDETarget(<span style="color:var(--accent3)">"Cursor"</span>, _cursor_config, _cursor_detected),
+    ...
+]</code></pre>
+        </div>
+
+        <div class="pattern-card" style="border-left-color: var(--accent4);">
+            <div class="label" style="color:var(--accent4)">Decorator Registration</div>
+            <h4>Tools via @mcp.tool()</h4>
+            <p>Cada tool e registrada com o decorator <code>@mcp.tool()</code>. O <strong>docstring</strong> vira a descricao que o LLM ve. Os <strong>type hints</strong> geram o JSON Schema dos parametros automaticamente.</p>
+            <pre><code><span style="color:var(--accent2)">@mcp.tool()</span>
+<span style="color:var(--accent2)">async def</span> get_pokemon(name_or_id: <span style="color:var(--accent4)">str</span>) -> <span style="color:var(--accent4)">str</span>:
+    <span style="color:var(--text-dim)">"""Get Pokemon details including stats, types, abilities, and sprites."""</span>
+    data = <span style="color:var(--accent2)">await</span> fetch(f<span style="color:var(--accent3)">"pokemon/{name_or_id}"</span>)
+    <span style="color:var(--accent2)">if not</span> data:
+        <span style="color:var(--accent2)">return</span> f<span style="color:var(--accent3)">"Pokemon '{name_or_id}' not found."</span></code></pre>
+        </div>
+    </section>
+
+    <!-- Tools -->
+    <section id="tools">
+        <h2><span class="num">04.</span> Ferramentas MCP</h2>
+
+        <h3>Pokemon</h3>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Tool</th><th>Endpoint</th><th>Dados</th></tr></thead>
+                <tbody>
+                    <tr><td><code>get_pokemon</code></td><td><code>/pokemon/{id}</code></td><td>Stats, tipos, abilities, sprites, peso, altura</td></tr>
+                    <tr><td><code>get_pokemon_species</code></td><td><code>/pokemon-species/{id}</code></td><td>Flavor text, habitat, egg groups, evolution chain</td></tr>
+                    <tr><td><code>list_pokemon</code></td><td><code>/pokemon?limit&offset</code></td><td>Listagem paginada (1-100)</td></tr>
+                    <tr><td><code>get_pokemon_encounters</code></td><td><code>/pokemon/{id}/encounters</code></td><td>Locais, versao, metodo, chance, nivel</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>Batalha</h3>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Tool</th><th>Endpoint</th><th>Dados</th></tr></thead>
+                <tbody>
+                    <tr><td><code>get_type</code></td><td><code>/type/{id}</code></td><td>Relacoes de dano (2x, 0.5x, 0x)</td></tr>
+                    <tr><td><code>get_move</code></td><td><code>/move/{id}</code></td><td>Poder, precisao, PP, efeito, meta</td></tr>
+                    <tr><td><code>get_ability</code></td><td><code>/ability/{id}</code></td><td>Descricao, lista de Pokemon</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>Itens, Berries e Evolucao</h3>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Tool</th><th>Endpoint</th><th>Dados</th></tr></thead>
+                <tbody>
+                    <tr><td><code>get_item</code></td><td><code>/item/{id}</code></td><td>Custo, categoria, efeitos, atributos</td></tr>
+                    <tr><td><code>get_berry</code></td><td><code>/berry/{id}</code></td><td>Crescimento, sabores, Natural Gift</td></tr>
+                    <tr><td><code>get_evolution_chain</code></td><td><code>/evolution-chain/{id}</code></td><td>Arvore completa com triggers</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Installer -->
+    <section id="installer">
+        <h2><span class="num">05.</span> Instalador Multi-IDE</h2>
+        <p>O instalador detecta automaticamente quais IDEs estao instaladas e apresenta um menu interativo com checkboxes para selecao.</p>
+
+        <div class="grid-2" style="margin: 1.5rem 0;">
+            <div class="ide-card">
+                <div class="ide-icon" style="background:rgba(244,63,94,0.15); color:var(--accent);">C</div>
+                <div>
+                    <div class="ide-name">Claude Desktop</div>
+                    <div class="ide-path">%APPDATA%/Claude/claude_desktop_config.json</div>
+                </div>
+            </div>
+            <div class="ide-card">
+                <div class="ide-icon" style="background:rgba(59,130,246,0.15); color:var(--accent2);">Cu</div>
+                <div>
+                    <div class="ide-name">Cursor</div>
+                    <div class="ide-path">%APPDATA%/Cursor/.../mcp.json</div>
+                </div>
+            </div>
+            <div class="ide-card">
+                <div class="ide-icon" style="background:rgba(16,185,129,0.15); color:var(--accent3);">W</div>
+                <div>
+                    <div class="ide-name">Windsurf</div>
+                    <div class="ide-path">%APPDATA%/Codeium/windsurf/mcp_config.json</div>
+                </div>
+            </div>
+            <div class="ide-card">
+                <div class="ide-icon" style="background:rgba(245,158,11,0.15); color:var(--accent4);">></div>
+                <div>
+                    <div class="ide-name">Claude Code CLI</div>
+                    <div class="ide-path">%USERPROFILE%/.claude.json</div>
+                </div>
+            </div>
+        </div>
+
+        <h3>Fluxo do Instalador</h3>
+        <pre><code>====================================================
+     PokeAPI MCP Server — Installer v2.0
+====================================================
+  MCP server for AI IDEs | pokeapi.co/api/v2
+
+  Status: Not installed
+
+  [I] Install / Reinstall
+  [U] Uninstall
+  [Q] Exit
+
+  >>> Choose an option (I/U/Q): I
+
+  Select IDEs to configure:
+
+  [1] [x] Claude Desktop     (Detected)
+  [2] [x] Cursor              (Detected)
+  [3] [ ] Windsurf            (Not found)
+  [4] [ ] Claude Code CLI     (Not found)
+
+  Toggle: type numbers (e.g. 1,3) | Enter: confirm | 0: cancel</code><span class="code-label">Terminal Output</span></pre>
+    </section>
+
+    <!-- Tests -->
+    <section id="tests">
+        <h2><span class="num">06.</span> Testes</h2>
+
+        <h3>Estrategia</h3>
+        <p><strong>Mock no nivel do httpx.AsyncClient</strong> — o client real nunca e chamado nos testes. Uma fixture <code>autouse</code> injeta o mock em <code>server.api_client</code> antes de cada teste. O helper <code>_mock_response()</code> cria respostas HTTP mockadas com status configuravel.</p>
+
+        <h3>Cobertura por Tool</h3>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Tool</th><th>Cenarios</th></tr></thead>
+                <tbody>
+                    <tr><td><code>get_pokemon</code></td><td>Sucesso (Pikachu), Not Found (404)</td></tr>
+                    <tr><td><code>get_type</code></td><td>Sucesso (Electric com damage relations)</td></tr>
+                    <tr><td><code>list_pokemon</code></td><td>Sucesso (paginacao), Clamp de limite (999 &#8594; 100)</td></tr>
+                    <tr><td><code>get_evolution_chain</code></td><td>Arvore completa (Pichu &#8594; Pikachu &#8594; Raichu)</td></tr>
+                    <tr><td><code>get_move</code></td><td>Thunderbolt com efeito e meta</td></tr>
+                    <tr><td><code>get_item</code></td><td>Master Ball com atributos</td></tr>
+                    <tr><td><code>get_berry</code></td><td>Cheri Berry com sabores</td></tr>
+                    <tr><td><code>get_pokemon_species</code></td><td>Pikachu com flavor text e evolution chain</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <pre><code><span style="color:var(--accent3)">$</span> pytest -v
+tests/test_tools.py::test_get_pokemon_success       <span style="color:var(--accent3)">PASSED</span>
+tests/test_tools.py::test_get_pokemon_not_found      <span style="color:var(--accent3)">PASSED</span>
+tests/test_tools.py::test_get_type_success           <span style="color:var(--accent3)">PASSED</span>
+tests/test_tools.py::test_list_pokemon_success       <span style="color:var(--accent3)">PASSED</span>
+tests/test_tools.py::test_list_pokemon_clamps_limit  <span style="color:var(--accent3)">PASSED</span>
+tests/test_tools.py::test_get_evolution_chain        <span style="color:var(--accent3)">PASSED</span>
+tests/test_tools.py::test_get_move                   <span style="color:var(--accent3)">PASSED</span>
+tests/test_tools.py::test_get_item                   <span style="color:var(--accent3)">PASSED</span>
+tests/test_tools.py::test_get_berry                  <span style="color:var(--accent3)">PASSED</span>
+tests/test_tools.py::test_get_pokemon_species        <span style="color:var(--accent3)">PASSED</span>
+
+<span style="color:var(--accent3)">10 passed</span> in 0.42s</code><span class="code-label">pytest output</span></pre>
+    </section>
+
+    <!-- Stack -->
+    <section id="stack">
+        <h2><span class="num">07.</span> Stack Tecnica</h2>
+
+        <div class="tech-grid">
+            <div class="tech-pill"><strong>Python 3.11+</strong> <span class="role">Runtime</span></div>
+            <div class="tech-pill"><strong>MCP SDK >=1.2.0</strong> <span class="role">Protocolo</span></div>
+            <div class="tech-pill"><strong>httpx >=0.27.0</strong> <span class="role">HTTP Async</span></div>
+            <div class="tech-pill"><strong>PyInstaller >=6.0</strong> <span class="role">Build .exe</span></div>
+            <div class="tech-pill"><strong>pytest >=8.0</strong> <span class="role">Testes</span></div>
+            <div class="tech-pill"><strong>pytest-asyncio</strong> <span class="role">Async Tests</span></div>
+            <div class="tech-pill"><strong>ruff >=0.6.0</strong> <span class="role">Lint + Format</span></div>
+            <div class="tech-pill"><strong>hatchling</strong> <span class="role">Build Backend</span></div>
+        </div>
+
+        <h3>Competencias Demonstradas</h3>
+        <div class="skills-grid">
+            <span class="skill-chip">MCP Protocol</span>
+            <span class="skill-chip">Python Async/Await</span>
+            <span class="skill-chip">Connection Pooling</span>
+            <span class="skill-chip">Design Patterns</span>
+            <span class="skill-chip">PyInstaller Packaging</span>
+            <span class="skill-chip">Unit Testing (Mock)</span>
+            <span class="skill-chip">Terminal UI (ANSI)</span>
+            <span class="skill-chip">GitHub Releases</span>
+            <span class="skill-chip">Multi-IDE Support</span>
+            <span class="skill-chip">JSON-RPC 2.0</span>
+            <span class="skill-chip">REST API Integration</span>
+            <span class="skill-chip">GitHub Pages</span>
+        </div>
+    </section>
+
+    <!-- Deploy -->
+    <section id="deploy">
+        <h2><span class="num">08.</span> Build e Deploy</h2>
+
+        <h3>Pipeline de Build</h3>
+        <p>O <code>build.py</code> gera dois executaveis via PyInstaller:</p>
+
+        <div class="grid-2" style="margin: 1rem 0;">
+            <div class="card">
+                <h4><code>poke-mcp.exe</code></h4>
+                <p>Servidor MCP standalone. <code>--onefile</code> com todas as dependencias. Hidden imports para httpx, anyio, pydantic, uvicorn.</p>
+            </div>
+            <div class="card">
+                <h4><code>install.exe</code></h4>
+                <p>Instalador self-contained. Embute o <code>poke-mcp.exe</code> via <code>--add-data</code>. O usuario so precisa baixar e executar.</p>
+            </div>
+        </div>
+
+        <h3>Comandos</h3>
+        <pre><code><span style="color:var(--text-dim)"># Setup</span>
+python -m venv .venv && .venv/Scripts/activate
+pip install -e ".[dev]"
+
+<span style="color:var(--text-dim)"># Dev</span>
+python -m poke_mcp          <span style="color:var(--text-dim)"># Run server</span>
+pytest                       <span style="color:var(--text-dim)"># Run tests</span>
+ruff check src/ tests/       <span style="color:var(--text-dim)"># Lint</span>
+ruff format src/ tests/      <span style="color:var(--text-dim)"># Format</span>
+
+<span style="color:var(--text-dim)"># Build & Release</span>
+python build.py              <span style="color:var(--text-dim)"># Generate .exe files</span>
+gh release create v2.0.0     <span style="color:var(--text-dim)"># Create GitHub Release</span>
+gh release upload v2.0.0 dist/*.exe</code><span class="code-label">bash</span></pre>
+    </section>
+
+</main>
+
+<footer>
+    <p>Built by <a href="https://github.com/rsilvagit">rsilvagit</a> &middot; <a href="https://github.com/rsilvagit/poke-mcp">Source Code</a> &middot; MIT License</p>
+</footer>
+
+<!-- Active nav highlight -->
+<script>
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('nav a');
+
+    const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                navLinks.forEach(link => link.classList.remove('active'));
+                const activeLink = document.querySelector(`nav a[href="#${entry.target.id}"]`);
+                if (activeLink) activeLink.classList.add('active');
+            }
+        });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+
+    sections.forEach(section => observer.observe(section));
+
+    // Smooth scroll
+    navLinks.forEach(link => {
+        link.addEventListener('click', e => {
+            e.preventDefault();
+            const target = document.querySelector(link.getAttribute('href'));
+            if (target) target.scrollIntoView({ behavior: 'smooth' });
+        });
+    });
+</script>
+
+</body>
+</html>
